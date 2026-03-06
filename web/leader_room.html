@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>组长房间</title>
+
+<style>
+body{
+  font-family: Arial, sans-serif;
+  background:#f4f6fb;
+  margin:0;
+  padding:0;
+}
+
+.container{
+  max-width:720px;
+  margin:40px auto;
+  background:white;
+  border-radius:16px;
+  box-shadow:0 10px 30px rgba(0,0,0,0.08);
+  padding:32px;
+}
+
+h1{
+  margin-top:0;
+  margin-bottom:10px;
+  font-size:28px;
+}
+
+.subtitle{
+  color:#666;
+  margin-bottom:24px;
+  line-height:1.6;
+}
+
+.info-grid{
+  display:grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap:16px;
+  margin-bottom:24px;
+}
+
+.info-card{
+  background:#f8faff;
+  border:1px solid #e2e8ff;
+  border-radius:12px;
+  padding:16px;
+}
+
+.info-label{
+  font-size:13px;
+  color:#666;
+  margin-bottom:8px;
+}
+
+.info-value{
+  font-size:20px;
+  font-weight:700;
+  color:#222;
+}
+
+.invite-code{
+  font-size:30px;
+  font-weight:800;
+  letter-spacing:4px;
+  color:#2d4ecf;
+}
+
+.member-section{
+  margin-top:12px;
+}
+
+.member-title{
+  font-size:18px;
+  font-weight:700;
+  margin-bottom:14px;
+}
+
+.member-list{
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+}
+
+.member-item{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  padding:14px 16px;
+  border:1px solid #e6e9f0;
+  border-radius:12px;
+  background:#fafbff;
+}
+
+.member-name{
+  font-size:16px;
+  font-weight:600;
+}
+
+.member-role{
+  font-size:13px;
+  color:#4f7cff;
+  background:#eef3ff;
+  padding:6px 10px;
+  border-radius:999px;
+}
+
+.member-empty{
+  color:#999;
+  font-style:italic;
+}
+
+.actions{
+  display:flex;
+  gap:12px;
+  margin-top:28px;
+  flex-wrap:wrap;
+}
+
+button{
+  border:none;
+  border-radius:12px;
+  padding:14px 18px;
+  font-size:15px;
+  font-weight:600;
+  cursor:pointer;
+}
+
+.refresh-btn{
+  background:#eef2ff;
+  color:#2d4ecf;
+}
+
+.enter-btn{
+  background:#4f7cff;
+  color:white;
+  flex:1;
+}
+
+.back-btn{
+  background:#f3f4f6;
+  color:#444;
+}
+
+.status-msg{
+  margin-top:16px;
+  font-size:14px;
+  color:#666;
+  min-height:20px;
+}
+
+.error{
+  color:#d93025;
+}
+
+@media (max-width: 640px){
+  .info-grid{
+    grid-template-columns:1fr;
+  }
+
+  .actions{
+    flex-direction:column;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <h1>组长房间</h1>
+  <div class="subtitle">
+    你当前是这个小组的组长。<br>
+    请将邀请码分享给其他成员，他们输入邀请码后即可加入。
+  </div>
+
+  <div class="info-grid">
+    <div class="info-card">
+      <div class="info-label">当前用户</div>
+      <div class="info-value" id="currentUser">-</div>
+    </div>
+
+    <div class="info-card">
+      <div class="info-label">组长</div>
+      <div class="info-value" id="leaderName">-</div>
+    </div>
+
+    <div class="info-card">
+      <div class="info-label">使用场景</div>
+      <div class="info-value" id="scenario">-</div>
+    </div>
+
+    <div class="info-card">
+      <div class="info-label">邀请码</div>
+      <div class="info-value invite-code" id="inviteCode">------</div>
+    </div>
+
+    <div class="info-card">
+      <div class="info-label">成员人数</div>
+      <div class="info-value">
+        <span id="joinedCount">0</span> / <span id="memberCount">0</span>
+      </div>
+    </div>
+
+    <div class="info-card">
+      <div class="info-label">我的身份</div>
+      <div class="info-value">组长</div>
+    </div>
+  </div>
+
+  <div class="member-section">
+    <div class="member-title">当前成员</div>
+    <div class="member-list" id="memberList"></div>
+  </div>
+
+  <div class="actions">
+    <button class="back-btn" onclick="goBack()">返回小组管理</button>
+    <button class="refresh-btn" onclick="refreshGroup()">刷新成员状态</button>
+    <button class="enter-btn" onclick="enterDashboard()">进入主面板</button>
+  </div>
+
+  <div class="status-msg" id="statusMsg"></div>
+</div>
+
+<script src="storage.js"></script>
+<script>
+let userState = null;
+let activeGroup = null;
+let currentGroupData = null;
+
+function initPage(){
+  userState = getUserState();
+
+  if(!userState){
+    window.location.href = "auth.html";
+    return;
+  }
+
+  activeGroup = getActiveGroup();
+
+  if(!activeGroup){
+    window.location.href = "group_entry.html";
+    return;
+  }
+
+  if(activeGroup.role !== "leader"){
+    window.location.href = "group_entry.html";
+    return;
+  }
+
+  document.getElementById("currentUser").innerText = userState.username;
+  renderGroup(activeGroup);
+  refreshGroup();
+}
+
+function renderGroup(group){
+  document.getElementById("leaderName").innerText = group.leader_name || "-";
+  document.getElementById("scenario").innerText = group.scenario || "-";
+  document.getElementById("inviteCode").innerText = group.invite_code || "------";
+  document.getElementById("memberCount").innerText = group.member_count || 0;
+
+  const joinedCount = group.members ? group.members.length : 0;
+  document.getElementById("joinedCount").innerText = joinedCount;
+
+  const memberList = document.getElementById("memberList");
+  memberList.innerHTML = "";
+
+  if(group.members && group.members.length > 0){
+    group.members.forEach(member => {
+      const item = document.createElement("div");
+      item.className = "member-item";
+
+      const name = document.createElement("div");
+      name.className = "member-name";
+      name.innerText = member.name;
+
+      const role = document.createElement("div");
+      role.className = "member-role";
+      role.innerText = member.role === "leader" ? "组长" : "组员";
+
+      item.appendChild(name);
+      item.appendChild(role);
+      memberList.appendChild(item);
+    });
+  }
+
+  const emptySlots = (group.member_count || 0) - joinedCount;
+  for(let i = 0; i < emptySlots; i++){
+    const item = document.createElement("div");
+    item.className = "member-item";
+
+    const name = document.createElement("div");
+    name.className = "member-name member-empty";
+    name.innerText = "等待成员加入";
+
+    const role = document.createElement("div");
+    role.className = "member-role";
+    role.innerText = "未加入";
+
+    item.appendChild(name);
+    item.appendChild(role);
+    memberList.appendChild(item);
+  }
+}
+
+async function refreshGroup(){
+  const statusMsg = document.getElementById("statusMsg");
+  statusMsg.classList.remove("error");
+  statusMsg.innerText = "正在刷新小组信息...";
+
+  try{
+    const res = await fetch(`http://127.0.0.1:8001/groups/${activeGroup.invite_code}`);
+    const data = await res.json();
+
+    if(!res.ok){
+      statusMsg.classList.add("error");
+      statusMsg.innerText = data.detail || "刷新失败";
+      return;
+    }
+
+    currentGroupData = data;
+
+    // 更新 joined_groups 中当前 active group 的基础信息
+    addOrUpdateGroup({
+      invite_code: data.invite_code,
+      scenario: data.scenario,
+      member_count: data.member_count,
+      leader_name: data.leader_name
+    }, "leader");
+
+    userState = getUserState();
+    activeGroup = getActiveGroup();
+
+    renderGroup(data);
+    statusMsg.innerText = "刷新成功";
+  }catch(err){
+    console.error(err);
+    statusMsg.classList.add("error");
+    statusMsg.innerText = "无法连接后端，请确认服务是否启动";
+  }
+}
+
+function goBack(){
+  window.location.href = "group_entry.html";
+}
+
+function enterDashboard(){
+  window.location.href = "index.html";
+}
+
+initPage();
+</script>
+
+</body>
+</html>

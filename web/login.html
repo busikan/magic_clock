@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>登录</title>
+
+<style>
+body{
+  font-family:Arial, sans-serif;
+  background:#f4f6fb;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  min-height:100vh;
+  margin:0;
+}
+
+.container{
+  background:white;
+  padding:40px;
+  border-radius:14px;
+  box-shadow:0 10px 30px rgba(0,0,0,0.1);
+  width:380px;
+}
+
+h2{
+  text-align:center;
+  margin-bottom:20px;
+}
+
+.subtitle{
+  text-align:center;
+  color:#666;
+  font-size:14px;
+  margin-bottom:24px;
+  line-height:1.6;
+}
+
+input{
+  width:100%;
+  padding:12px;
+  border-radius:8px;
+  border:1px solid #ccc;
+  margin-bottom:14px;
+  font-size:15px;
+  box-sizing:border-box;
+}
+
+button{
+  width:100%;
+  padding:12px;
+  border:none;
+  border-radius:8px;
+  background:#4f7cff;
+  color:white;
+  font-size:16px;
+  cursor:pointer;
+}
+
+.error{
+  color:red;
+  font-size:14px;
+  min-height:20px;
+  margin-top:10px;
+}
+
+.extra{
+  margin-top:22px;
+  text-align:center;
+  font-size:14px;
+  color:#666;
+}
+
+.extra a{
+  color:#2d4ecf;
+  text-decoration:none;
+  font-weight:600;
+}
+
+.back{
+  margin-top:14px;
+  text-align:center;
+  font-size:14px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <h2>登录</h2>
+
+  <div class="subtitle">
+    输入用户名和密码，进入系统。
+  </div>
+
+  <input id="username" type="text" placeholder="用户名">
+  <input id="password" type="password" placeholder="密码">
+
+  <button onclick="login()">登录</button>
+
+  <div class="error" id="error"></div>
+
+  <div class="extra">
+    还没有账号？
+    <a href="register.html">去注册</a>
+  </div>
+
+  <div class="back">
+    <a href="auth.html">返回首页</a>
+  </div>
+</div>
+
+<script src="storage.js"></script>
+<script>
+async function login(){
+  const username = document.getElementById("username").value.trim();
+  const password = document.getElementById("password").value;
+  const errorEl = document.getElementById("error");
+
+  errorEl.innerText = "";
+
+  if(!username || !password){
+    errorEl.innerText = "请输入用户名和密码";
+    return;
+  }
+
+  try{
+    const res = await fetch("http://127.0.0.1:8001/auth/login", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        username,
+        password
+      })
+    });
+
+    const data = await res.json();
+
+    if(!res.ok){
+      errorEl.innerText = data.detail || "登录失败";
+      return;
+    }
+
+    initUserState(data.user, "login", data.token);
+
+    window.location.href = "group_entry.html";
+  }catch(err){
+    console.error(err);
+    errorEl.innerText = "无法连接后端，请确认服务是否启动";
+  }
+}
+</script>
+
+</body>
+</html>

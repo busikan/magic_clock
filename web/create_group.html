@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>创建小组</title>
+
+<style>
+body{
+  font-family:Arial, sans-serif;
+  background:#f4f6fb;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  min-height:100vh;
+  margin:0;
+}
+
+.container{
+  background:white;
+  padding:40px;
+  border-radius:14px;
+  box-shadow:0 10px 30px rgba(0,0,0,0.1);
+  width:380px;
+}
+
+h2{
+  text-align:center;
+  margin-bottom:20px;
+}
+
+.info{
+  color:#555;
+  margin-bottom:20px;
+  font-size:14px;
+}
+
+label{
+  display:block;
+  margin-bottom:8px;
+  font-weight:600;
+  font-size:14px;
+}
+
+select{
+  width:100%;
+  padding:12px;
+  border-radius:8px;
+  border:1px solid #ccc;
+  margin-bottom:18px;
+  font-size:15px;
+  box-sizing:border-box;
+}
+
+button{
+  width:100%;
+  padding:14px;
+  border:none;
+  border-radius:10px;
+  font-size:16px;
+  cursor:pointer;
+}
+
+.create-btn{
+  background:#4f7cff;
+  color:white;
+}
+
+.back-btn{
+  margin-top:12px;
+  background:#f3f4f6;
+  color:#444;
+}
+
+.error{
+  margin-top:12px;
+  color:#d93025;
+  font-size:14px;
+  min-height:20px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <h2>创建小组</h2>
+
+  <div class="info" id="leaderInfo"></div>
+
+  <label for="scenario">使用场景</label>
+  <select id="scenario">
+    <option value="合租">合租</option>
+    <option value="家庭">家庭</option>
+    <option value="学生宿舍">学生宿舍</option>
+  </select>
+
+  <label for="memberCount">人数</label>
+  <select id="memberCount">
+    <option value="2">2 人</option>
+    <option value="3">3 人</option>
+    <option value="4">4 人</option>
+    <option value="5">5 人</option>
+    <option value="6">6 人</option>
+    <option value="7">7 人</option>
+    <option value="8">8 人</option>
+  </select>
+
+  <button class="create-btn" onclick="createGroup()">创建小组</button>
+  <button class="back-btn" onclick="goBack()">返回</button>
+
+  <div class="error" id="errorMsg"></div>
+</div>
+
+<script src="storage.js"></script>
+<script>
+let userState = getUserState();
+
+if(!userState){
+  window.location.href = "auth.html";
+}
+
+document.getElementById("leaderInfo").innerText = "当前组长：" + userState.username;
+
+async function createGroup(){
+  const scenario = document.getElementById("scenario").value;
+  const memberCount = parseInt(document.getElementById("memberCount").value);
+  const errorMsg = document.getElementById("errorMsg");
+
+  errorMsg.innerText = "";
+
+  const token = getAuthToken();
+  if(!token){
+    errorMsg.innerText = "当前未登录，请重新登录";
+    return;
+  }
+
+  try{
+    const res = await fetch("http://127.0.0.1:8001/groups/create", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + token
+      },
+      body: JSON.stringify({
+        scenario: scenario,
+        member_count: memberCount
+      })
+    });
+
+    const data = await res.json();
+
+    if(!res.ok){
+      errorMsg.innerText = data.detail || "创建小组失败";
+      return;
+    }
+
+    // 后端现在直接返回 group 对象
+    addOrUpdateGroup(data, "leader");
+
+    window.location.href = "leader_room.html";
+
+  }catch(err){
+    console.error(err);
+    errorMsg.innerText = "无法连接后端，请确认服务是否启动";
+  }
+}
+
+function goBack(){
+  window.location.href = "group_entry.html";
+}
+</script>
+
+</body>
+</html>
