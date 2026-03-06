@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>RoomieHarmony - 多人状态面板</title>
+<title>RoomieHarmony</title>
 
 <style>
 body{
   margin:0;
   font-family:Arial, sans-serif;
-  background:#f4f6fb;
-  color:#222;
+  background:#f5f7fb;
+  color:#1f2937;
 }
 
 .topbar{
@@ -32,7 +32,7 @@ body{
 .topbar-left .sub{
   margin-top:4px;
   font-size:14px;
-  color:#666;
+  color:#6b7280;
 }
 
 .topbar-right{
@@ -78,10 +78,16 @@ button{
 
 .group-summary{
   background:white;
-  border-radius:16px;
+  border-radius:18px;
   box-shadow:0 10px 30px rgba(0,0,0,0.06);
   padding:24px;
   margin-bottom:24px;
+}
+
+.section-title{
+  font-size:20px;
+  font-weight:700;
+  margin-bottom:16px;
 }
 
 .summary-grid{
@@ -93,13 +99,13 @@ button{
 .summary-card{
   background:#f8faff;
   border:1px solid #e2e8ff;
-  border-radius:12px;
+  border-radius:14px;
   padding:16px;
 }
 
 .summary-label{
   font-size:13px;
-  color:#666;
+  color:#6b7280;
   margin-bottom:8px;
 }
 
@@ -113,10 +119,10 @@ button{
   letter-spacing:3px;
 }
 
-.section-title{
-  font-size:20px;
-  font-weight:700;
-  margin-bottom:14px;
+.status-row{
+  margin-top:16px;
+  font-size:14px;
+  color:#6b7280;
 }
 
 .members-grid{
@@ -127,82 +133,70 @@ button{
 
 .member-card{
   background:white;
-  border-radius:16px;
+  border-radius:18px;
   box-shadow:0 10px 30px rgba(0,0,0,0.06);
   padding:20px;
-  min-height:220px;
+  min-height:240px;
   display:flex;
   flex-direction:column;
-  justify-content:space-between;
+  gap:14px;
 }
 
 .member-top{
   display:flex;
   justify-content:space-between;
   align-items:center;
-  margin-bottom:14px;
 }
 
 .member-name{
-  font-size:18px;
-  font-weight:700;
+  font-size:28px;
+  font-weight:800;
+  color:#111827;
 }
 
 .member-role{
-  font-size:12px;
-  color:#2d4ecf;
-  background:#eef3ff;
-  padding:6px 10px;
+  font-size:13px;
+  color:#4f46e5;
+  background:#eef2ff;
+  padding:8px 12px;
   border-radius:999px;
+  white-space:nowrap;
 }
 
-.state-box{
+.block{
   background:#f8faff;
-  border:1px solid #e5eaff;
-  border-radius:12px;
-  padding:14px;
-  margin-bottom:12px;
+  border:1px solid #e5e7eb;
+  border-radius:14px;
+  padding:18px;
 }
 
-.state-label{
-  font-size:12px;
-  color:#666;
-  margin-bottom:6px;
+.block-label{
+  font-size:13px;
+  color:#6b7280;
+  margin-bottom:8px;
 }
 
 .state-value{
-  font-size:18px;
-  font-weight:700;
+  font-size:22px;
+  font-weight:800;
+  color:#111827;
 }
 
-.suggestion{
+.suggestion-text{
   font-size:14px;
-  color:#444;
-  line-height:1.6;
-  min-height:48px;
+  line-height:1.7;
+  color:#374151;
+  min-height:54px;
 }
 
-.plan-box{
-  margin-top:14px;
-  background:#f7f7f9;
-  border-radius:10px;
-  padding:12px;
-  font-size:12px;
-  color:#444;
-  overflow:auto;
-  white-space:pre-wrap;
-  word-break:break-word;
+.update-time{
+  font-size:13px;
+  color:#6b7280;
 }
 
 .empty-slot{
-  color:#999;
+  color:#9ca3af;
   font-style:italic;
-}
-
-.status-row{
-  margin-top:18px;
-  font-size:14px;
-  color:#666;
 }
 
 @media (max-width: 900px){
@@ -214,6 +208,10 @@ button{
 @media (max-width: 600px){
   .summary-grid{
     grid-template-columns: 1fr;
+  }
+
+  .member-name{
+    font-size:22px;
   }
 }
 </style>
@@ -228,6 +226,7 @@ button{
   </div>
 
   <div class="topbar-right">
+    <button class="btn-primary" onclick="goClockView()">切换到 Harmony Clock</button>
     <button class="btn-light" onclick="goGroupEntry()">切换小组</button>
     <button class="btn-light" onclick="goCreateGroup()">新建小组</button>
     <button class="btn-light" onclick="goJoinGroup()">加入小组</button>
@@ -259,11 +258,13 @@ button{
 
       <div class="summary-card">
         <div class="summary-label">成员人数</div>
-        <div class="summary-value"><span id="joinedCount">0</span> / <span id="memberCount">0</span></div>
+        <div class="summary-value">
+          <span id="joinedCount">0</span> / <span id="memberCount">0</span>
+        </div>
       </div>
     </div>
 
-    <div class="status-row" id="statusMsg">状态：等待刷新小组信息</div>
+    <div class="status-row" id="statusMsg">状态：等待连接</div>
   </div>
 
   <div class="section-title">成员状态面板</div>
@@ -276,46 +277,13 @@ button{
 let userState = null;
 let activeGroup = null;
 let currentGroupData = null;
-
-// 为了先完成多人展示，这里做一个前端 demo 状态生成器
-const STATE_POOL = [
-  { state: "梦乡", suggestion: "建议勿打扰（睡眠中）" },
-  { state: "专注中", suggestion: "建议勿打扰（专注中）" },
-  { state: "挥汗如雨", suggestion: "建议稍后沟通（运动中）" },
-  { state: "归途中", suggestion: "可在稍后 30 分钟沟通" },
-  { state: "在家放松", suggestion: "可正常沟通" }
-];
-
-function randomPlanFor(memberName, stateText, suggestionText){
-  return {
-    actions: [
-      {
-        type: "notify",
-        channel: "telegram",
-        audience: "roommate",
-        message: `${memberName} 当前状态：${stateText}。${suggestionText}`,
-        priority: "normal"
-      }
-    ],
-    explanation: `系统根据当前成员状态生成建议：${suggestionText}`,
-    confidence: 0.7
-  };
-}
-
-function getDemoStatus(memberName){
-  const item = STATE_POOL[Math.floor(Math.random() * STATE_POOL.length)];
-  return {
-    state: item.state,
-    suggestion: item.suggestion,
-    updated_at: new Date().toLocaleString(),
-    plan: randomPlanFor(memberName, item.state, item.suggestion)
-  };
-}
+let memberStateMap = {};
+let ws = null;
 
 function initPage(){
   userState = getUserState();
 
-  if(!userState){
+  if(!userState || !userState.auth_token){
     window.location.href = "auth.html";
     return;
   }
@@ -327,10 +295,19 @@ function initPage(){
     return;
   }
 
-  document.getElementById("currentUserText").innerText = "当前用户：" + userState.username;
+  document.getElementById("currentUserText").innerText =
+    `当前用户：${userState.display_name || userState.username}`;
 
-  renderSummary(activeGroup);
   refreshCurrentGroup();
+}
+
+function formatTime(raw){
+  if(!raw || raw === "-") return "-";
+  try{
+    return new Date(raw).toLocaleString();
+  }catch(e){
+    return raw;
+  }
 }
 
 function renderSummary(group){
@@ -338,9 +315,15 @@ function renderSummary(group){
   document.getElementById("inviteCode").innerText = group.invite_code || "------";
   document.getElementById("leaderName").innerText = group.leader_name || "-";
   document.getElementById("memberCount").innerText = group.member_count || 0;
+  document.getElementById("joinedCount").innerText = group.members ? group.members.length : 0;
+}
 
-  const joinedCount = group.members ? group.members.length : 0;
-  document.getElementById("joinedCount").innerText = joinedCount;
+function getMemberState(memberName){
+  return memberStateMap[memberName] || {
+    state: "等待状态",
+    suggestion: "等待实时数据同步",
+    updated_at: "-"
+  };
 }
 
 function renderMembers(group){
@@ -350,68 +333,129 @@ function renderMembers(group){
   const members = group.members || [];
   const total = group.member_count || members.length;
 
-  // 先渲染已加入成员
   members.forEach(member => {
+    const stateData = getMemberState(member.name);
+
     const card = document.createElement("div");
     card.className = "member-card";
 
-    const memberState = getDemoStatus(member.name);
-
     card.innerHTML = `
-      <div>
-        <div class="member-top">
-          <div class="member-name">${member.name}</div>
-          <div class="member-role">${member.role === "leader" ? "组长" : "组员"}</div>
-        </div>
-
-        <div class="state-box">
-          <div class="state-label">当前状态</div>
-          <div class="state-value">${memberState.state}</div>
-        </div>
-
-        <div class="suggestion">${memberState.suggestion}</div>
-
-        <div class="plan-box">${JSON.stringify(memberState.plan, null, 2)}</div>
+      <div class="member-top">
+        <div class="member-name">${member.name}</div>
+        <div class="member-role">${member.role === "leader" ? "组长" : "组员"}</div>
       </div>
+
+      <div class="block">
+        <div class="block-label">当前状态</div>
+        <div class="state-value">${stateData.state || "-"}</div>
+      </div>
+
+      <div>
+        <div class="block-label">AI建议</div>
+        <div class="suggestion-text">${stateData.suggestion || "暂无建议"}</div>
+      </div>
+
+      <div class="update-time">更新时间：${formatTime(stateData.updated_at)}</div>
     `;
 
     grid.appendChild(card);
   });
 
-  // 再补上未加入空位
   const emptySlots = total - members.length;
   for(let i = 0; i < emptySlots; i++){
     const card = document.createElement("div");
     card.className = "member-card";
 
     card.innerHTML = `
-      <div>
-        <div class="member-top">
-          <div class="member-name empty-slot">等待成员加入</div>
-          <div class="member-role">未加入</div>
-        </div>
-
-        <div class="state-box">
-          <div class="state-label">当前状态</div>
-          <div class="state-value empty-slot">暂无数据</div>
-        </div>
-
-        <div class="suggestion empty-slot">该位置尚未有成员加入。</div>
-
-        <div class="plan-box empty-slot">暂无行动计划</div>
+      <div class="member-top">
+        <div class="member-name empty-slot">等待加入</div>
+        <div class="member-role">未加入</div>
       </div>
+
+      <div class="block">
+        <div class="block-label">当前状态</div>
+        <div class="state-value empty-slot">暂无数据</div>
+      </div>
+
+      <div>
+        <div class="block-label">AI建议</div>
+        <div class="suggestion-text empty-slot">该位置尚未有成员加入。</div>
+      </div>
+
+      <div class="update-time empty-slot">更新时间：-</div>
     `;
 
     grid.appendChild(card);
   }
 }
 
+function upsertMemberState(memberName, payload){
+  memberStateMap[memberName] = {
+    state: payload.state,
+    suggestion: payload.suggestion,
+    updated_at: payload.updated_at
+  };
+
+  if(currentGroupData){
+    renderMembers(currentGroupData);
+  }
+}
+
+function connectGroupWebSocket(groupCode){
+  if(ws){
+    try{
+      ws.close();
+    }catch(e){}
+  }
+
+  const wsUrl = `ws://127.0.0.1:8001/ws/group/${groupCode}`;
+  ws = new WebSocket(wsUrl);
+
+  ws.onopen = () => {
+    document.getElementById("statusMsg").innerText = "状态：实时同步已连接";
+    ws.send("ping");
+  };
+
+  ws.onmessage = (event) => {
+    try{
+      const data = JSON.parse(event.data);
+
+      if(data.type === "member_state_update"){
+        upsertMemberState(data.member_name, data);
+      }
+    }catch(err){
+      console.error("WS message parse error:", err);
+    }
+  };
+
+  ws.onclose = () => {
+    document.getElementById("statusMsg").innerText = "状态：实时同步已断开";
+  };
+
+  ws.onerror = (err) => {
+    console.error("group ws error:", err);
+    document.getElementById("statusMsg").innerText = "状态：WebSocket 连接异常";
+  };
+}
+
 async function refreshCurrentGroup(){
   const statusMsg = document.getElementById("statusMsg");
   statusMsg.innerText = "状态：正在刷新小组信息...";
 
+  const token = getAuthToken();
+  if(!token){
+    statusMsg.innerText = "状态：当前未登录";
+    window.location.href = "auth.html";
+    return;
+  }
+
   try{
-    const res = await fetch(`http://127.0.0.1:8001/groups/${activeGroup.invite_code}`);
+    const res = await fetch(`http://127.0.0.1:8001/groups/${activeGroup.invite_code}`, {
+      headers: {
+        "Authorization": "Bearer " + token
+      }
+    });
+
     const data = await res.json();
 
     if(!res.ok){
@@ -421,7 +465,6 @@ async function refreshCurrentGroup(){
 
     currentGroupData = data;
 
-    // 更新本地 joined_groups 中该组的基础信息
     addOrUpdateGroup({
       invite_code: data.invite_code,
       scenario: data.scenario,
@@ -432,15 +475,19 @@ async function refreshCurrentGroup(){
     userState = getUserState();
     activeGroup = getActiveGroup();
 
-    // 这里渲染时用从后端拿到的完整 data（包含 members）
     renderSummary(data);
     renderMembers(data);
+    connectGroupWebSocket(activeGroup.invite_code);
 
-    statusMsg.innerText = "状态：刷新成功";
+    statusMsg.innerText = "状态：刷新成功，实时同步已启动";
   }catch(err){
     console.error(err);
     statusMsg.innerText = "状态：无法连接后端，请确认服务是否启动";
   }
+}
+
+function goClockView(){
+  window.location.href = "clock.html";
 }
 
 function goGroupEntry(){
@@ -464,19 +511,55 @@ async function leaveCurrentGroup(){
   const ok = confirm(`确定要退出当前小组（邀请码：${activeGroup.invite_code}）吗？`);
   if(!ok) return;
 
-  // 先做前端本地退出
-  removeGroup(activeGroup.invite_code);
-
-  const newState = getUserState();
-
-  if(!newState || !newState.active_group_code){
-    alert("你已退出当前小组，并且当前没有其他小组。");
-    window.location.href = "group_entry.html";
+  const token = getAuthToken();
+  if(!token){
+    alert("当前未登录，请重新登录");
+    window.location.href = "auth.html";
     return;
   }
 
-  alert("已退出当前小组，系统将切换到你加入的下一个小组。");
-  window.location.reload();
+  try{
+    const res = await fetch("http://127.0.0.1:8001/groups/leave", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + token
+      },
+      body: JSON.stringify({
+        invite_code: activeGroup.invite_code
+      })
+    });
+
+    const data = await res.json();
+
+    if(!res.ok){
+      alert(data.detail || "退出小组失败");
+      return;
+    }
+
+    removeGroup(activeGroup.invite_code);
+
+    if(ws){
+      try{
+        ws.close();
+      }catch(e){}
+    }
+
+    const newState = getUserState();
+
+    if(!newState || !newState.active_group_code){
+      alert("你已退出当前小组，并且当前没有其他小组。");
+      window.location.href = "group_entry.html";
+      return;
+    }
+
+    alert("已退出当前小组，系统将切换到你加入的下一个小组。");
+    window.location.reload();
+
+  }catch(err){
+    console.error(err);
+    alert("无法连接后端，请确认服务是否启动");
+  }
 }
 
 initPage();
