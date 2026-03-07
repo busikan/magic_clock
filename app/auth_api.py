@@ -1,37 +1,16 @@
+import hashlib
+import secrets
+import sqlite3
+from datetime import datetime
+from typing import Optional
+
 from fastapi import APIRouter, HTTPException, Header
 from pydantic import BaseModel
-from typing import Optional
-import hashlib
-import os
-import secrets
-from datetime import datetime
+
+from app import auth_db
+from app.config import settings
 
 router = APIRouter()
-
-# =========================
-# In-memory stores
-# =========================
-users = {}
-sessions = {}
-
-# users 结构
-# {
-#   "jing": {
-#       "username": "jing",
-#       "display_name": "Jing",
-#       "password_hash": "...",
-#       "salt": "...",
-#       "created_at": "..."
-#   }
-# }
-
-# sessions 结构
-# {
-#   "token_xxx": {
-#       "username": "jing",
-#       "created_at": "..."
-#   }
-# }
 
 class RegisterRequest(BaseModel):
     username: str
@@ -70,14 +49,11 @@ def get_current_user_from_auth_header(authorization: Optional[str]):
         raise HTTPException(status_code=401, detail="Authorization 格式错误")
 
     token = authorization.replace("Bearer ", "").strip()
-    session = sessions.get(token)
-
-    if not session:
+    username = auth_db.get_session(token, settings.auth_db_path)
+    if not username:
         raise HTTPException(status_code=401, detail="登录状态无效或已过期")
 
-    username = session["username"]
-    user = users.get(username)
-
+    user = auth_db.get_user_by_username(username, settings.auth_db_path)
     if not user:
         raise HTTPException(status_code=401, detail="用户不存在")
 
@@ -106,24 +82,18 @@ def register(req: RegisterRequest):
     if password != confirm_password:
         raise HTTPException(status_code=400, detail="两次输入的密码不一致")
 
-    if username in users:
+    salt, password_hash = create_password_record(password)
+    created_at = datetime.utcnow().isoformat()
+
+    try:
+        auth_db.create_user(
+            username, display_name, salt, password_hash, created_at, settings.auth_db_path
+        )
+    except sqlite3.IntegrityError:
         raise HTTPException(status_code=400, detail="用户名已存在")
 
-    salt, password_hash = create_password_record(password)
-
-    users[username] = {
-        "username": username,
-        "display_name": display_name,
-        "salt": salt,
-        "password_hash": password_hash,
-        "created_at": datetime.utcnow().isoformat()
-    }
-
     token = create_token()
-    sessions[token] = {
-        "username": username,
-        "created_at": datetime.utcnow().isoformat()
-    }
+    auth_db.create_session(token, username, created_at, settings.auth_db_path)
 
     return {
         "success": True,
@@ -140,7 +110,7 @@ def login(req: LoginRequest):
     username = req.username.strip().lower()
     password = req.password
 
-    user = users.get(username)
+    user = auth_db.get_user_by_username(username, settings.auth_db_path)
     if not user:
         raise HTTPException(status_code=401, detail="用户名或密码错误")
 
@@ -149,10 +119,7 @@ def login(req: LoginRequest):
         raise HTTPException(status_code=401, detail="用户名或密码错误")
 
     token = create_token()
-    sessions[token] = {
-        "username": username,
-        "created_at": datetime.utcnow().isoformat()
-    }
+    auth_db.create_session(token, username, datetime.utcnow().isoformat(), settings.auth_db_path)
 
     return {
         "success": True,
@@ -178,10 +145,7 @@ def me(authorization: Optional[str] = Header(None)):
 @router.post("/auth/logout")
 def logout(authorization: Optional[str] = Header(None)):
     token, _ = get_current_user_from_auth_header(authorization)
-
-    if token in sessions:
-        del sessions[token]
-
+    auth_db.delete_session(token, settings.auth_db_path)
     return {
         "success": True
     }

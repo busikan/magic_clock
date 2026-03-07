@@ -1,3 +1,4 @@
+from pathlib import Path
 from typing import Literal
 
 from dotenv import load_dotenv
@@ -6,9 +7,13 @@ from pydantic import BaseModel
 
 load_dotenv()
 
+_project_root = Path(__file__).resolve().parent.parent
+_default_auth_db = _project_root / "data" / "auth.db"
+
 
 class Settings(BaseModel):
     mode: str = os.getenv("MODE", "zai")
+    auth_db_path: str = os.getenv("AUTH_DB_PATH", str(_default_auth_db))
     telegram_bot_token: str = os.getenv("TELEGRAM_BOT_TOKEN", "")
 
     zai_api_key: str = os.getenv("ZAI_API_KEY", "")

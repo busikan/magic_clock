@@ -7,6 +7,7 @@ from pathlib import Path
 from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 
+from app import auth_db
 from app.auth_api import router as auth_router
 from app.config import settings
 from app.core.fitness_adapter import health_record_to_signal_and_context
@@ -119,6 +120,7 @@ def _get_trackpoint_iterator():
 # =========================
 @app.on_event("startup")
 async def startup():
+    auth_db.init_db(settings.auth_db_path)
     if getattr(settings, "mock_data_source", None):
         async def mock_loop():
             if settings.mock_data_source == "legacy":
