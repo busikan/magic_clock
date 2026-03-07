@@ -1,10 +1,13 @@
 from datetime import datetime, timezone
-from app.core.schemas import Signal, StableState, ActionPlan
-from app.core.rule_engine import infer_candidate
-from app.core.debounce import Debouncer, DebounceConfig
-from app.core.memory import Memory
+
 from app.agents.router import AgentRouter
-from app.core.publisher import WebSocketHub, TelegramPublisher
+from app.agents.state_inference import infer_state_with_llm
+from app.config import settings
+from app.core.debounce import DebounceConfig, Debouncer
+from app.core.memory import Memory
+from app.core.publisher import TelegramPublisher, WebSocketHub
+from app.core.rule_engine import infer_candidate
+from app.core.schemas import ActionPlan, Signal, StableState
 
 
 class StateManager:
@@ -18,7 +21,7 @@ class StateManager:
         self.tg_pub = tg_pub
         self.current: StableState | None = None
 
-        # ===== 新增：LLM 调用冷却时间 =====
+        # ===== LLM 调用冷却时间 =====
         self.last_plan_at: datetime | None = None
         self.plan_cooldown_seconds = 180  # 3分钟
 
@@ -87,9 +90,12 @@ class StateManager:
         else:
             return self._fallback_plan(stable)
 
-    async def handle_signal(self, sig: Signal):
+    async def handle_signal(self, sig: Signal, raw_context: dict | None = None):
         now = sig.timestamp
-        cand = infer_candidate(sig)
+        if settings.use_llm_state_inference:
+            cand = await infer_state_with_llm(sig, raw_context)
+        else:
+            cand = infer_candidate(sig)
         stable, changed = self.debouncer.update(cand.candidate_state, now)
 
         if changed:
