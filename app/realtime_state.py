@@ -33,10 +33,11 @@ class GroupWebSocketHub:
 
 
 class GroupStateRuntime:
-    def __init__(self, mode: str, group_hub: GroupWebSocketHub, tg_pub):
+    def __init__(self, mode: str, group_hub: GroupWebSocketHub, tg_pub, whatsapp_pub=None):
         self.mode = mode
         self.group_hub = group_hub
         self.tg_pub = tg_pub
+        self.whatsapp_pub = whatsapp_pub
 
         # group_code -> { member_name: StateManager(...) }
         self.group_managers = defaultdict(dict)
@@ -52,7 +53,8 @@ class GroupStateRuntime:
             self.group_managers[group_code][member_name] = StateManager(
                 self.mode,
                 ws_hub=None,
-                tg_pub=self.tg_pub
+                tg_pub=self.tg_pub,
+                whatsapp_pub=self.whatsapp_pub,
             )
 
     def remove_group_member(self, group_code: str, member_name: str):

@@ -113,6 +113,21 @@ class TestFitnessAdapter:
         assert raw_context["activity_type"] == "walking"
 
 
+# --- Coordination agent (FLock) ---
+class TestCoordinationFlock:
+    @pytest.mark.asyncio
+    async def test_coordinate_with_flock_returns_valid_structure_when_no_key(self):
+        from app.agents.coordination_agent import coordinate_with_flock
+        with patch("app.agents.coordination_agent.settings") as mock_settings:
+            mock_settings.flock_api_key = ""
+            reasoning = {"member_state": "Sleeping", "member_name": "alice"}
+            result = await coordinate_with_flock(reasoning)
+        assert "situation" in result
+        assert "policy" in result
+        assert result["policy"] in ("quiet_mode", "normal_mode", "delay_contact", "ok_to_contact")
+        assert result["disturbance_level"] in ("low", "medium", "high")
+
+
 # --- State inference tests (uses rule fallback when no API key) ---
 class TestStateInference:
     @pytest.mark.asyncio
@@ -120,7 +135,9 @@ class TestStateInference:
         from app.agents.state_inference import infer_state_with_llm
         from app.core.schemas import Signal
         with patch("app.agents.state_inference.settings") as mock_settings:
+            mock_settings.mode = "zai"
             mock_settings.zai_api_key = ""
+            mock_settings.flock_api_key = ""
             sig = Signal(timestamp=datetime.now(), bpm=50, steps_delta_10min=0, location_tag="Home")
             cand = await infer_state_with_llm(sig)
         assert cand.candidate_state in ("Sleeping", "Focused", "Exercising", "Commuting", "Relaxing")
@@ -131,9 +148,11 @@ class TestStateInference:
         from app.agents.state_inference import infer_state_with_llm
         from app.core.schemas import Signal
         with patch("app.agents.state_inference.settings") as mock_settings:
+            mock_settings.mode = "zai"
             mock_settings.zai_api_key = "fake_key"
             mock_settings.zai_base_url = "https://api.z.ai/v1"
             mock_settings.zai_model = "glm-4.5-air"
+            mock_settings.flock_api_key = ""
             sig = Signal(timestamp=datetime.now(), bpm=70, steps_delta_10min=50, location_tag="Home")
             with patch("httpx.AsyncClient") as mock_client:
                 mock_instance = mock_client.return_value
@@ -204,8 +223,8 @@ class TestIntegration:
             tg_pub = TelegramPublisher("")
             manager = StateManager("zai", ws_hub, tg_pub)
             for pt in pts:
-                sig, raw_context = health_record_to_signal_and_context(pt)
-                await manager.handle_signal(sig, raw_context=raw_context)
+                sig, _ = health_record_to_signal_and_context(pt)
+                await manager.handle_signal(sig)
             assert manager.current is not None
             assert len(manager.memory.events) > 0
         finally:

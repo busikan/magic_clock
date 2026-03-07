@@ -12,7 +12,7 @@ from app import group_db
 from app.auth_api import router as auth_router
 from app.config import settings
 from app.core.fitness_adapter import health_record_to_signal_and_context
-from app.core.publisher import TelegramPublisher, WebSocketHub
+from app.core.publisher import TelegramPublisher, WhatsAppPublisher, WebSocketHub
 from app.core.state_manager import StateManager
 from app.group_api import router as group_router
 from app.realtime_state import GroupWebSocketHub, GroupStateRuntime
@@ -46,12 +46,14 @@ app.include_router(group_router)
 # Global runtime
 # =========================
 group_ws_hub = GroupWebSocketHub()
-tg_pub = TelegramPublisher(settings.telegram_bot_token)
+tg_pub = TelegramPublisher(settings.telegram_bot_token, settings.telegram_chat_id)
+whatsapp_pub = WhatsAppPublisher(settings.whatsapp_phone_id, settings.whatsapp_token)
 
 group_runtime = GroupStateRuntime(
     settings.mode,
     group_ws_hub,
-    tg_pub
+    tg_pub,
+    whatsapp_pub,
 )
 
 # Shared store for group_api
@@ -60,7 +62,7 @@ runtime_store.group_runtime = group_runtime
 
 # Mock data path: single StateManager + WebSocketHub for health-stats / generator
 ws_hub = WebSocketHub()
-manager = StateManager(settings.mode, ws_hub, tg_pub)
+manager = StateManager(settings.mode, ws_hub, tg_pub, whatsapp_pub)
 
 # =========================
 # Basic routes

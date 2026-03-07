@@ -29,7 +29,7 @@ class HistorySummary(BaseModel):
 
 # ---- Agent Action Plan ----
 Audience = Literal["roommate", "family", "self"]
-Channel = Literal["telegram", "web"]
+Channel = Literal["telegram", "web", "whatsapp"]
 
 class Action(BaseModel):
     type: Literal["notify", "suggest_time_window"]

@@ -50,21 +50,33 @@ def _extract_json(text: str) -> dict[str, Any]:
     raise ValueError("No valid JSON found in model output.")
 
 
+def _llm_client_params():
+    """Return (url, headers, model) for state inference: FLock when mode=flock and key set, else Z.AI."""
+    if settings.mode == "flock" and settings.flock_api_key:
+        return (
+            f"{settings.flock_base_url.rstrip('/')}/chat/completions",
+            {"x-litellm-api-key": settings.flock_api_key, "Content-Type": "application/json"},
+            settings.flock_model,
+        )
+    if settings.zai_api_key:
+        return (
+            f"{settings.zai_base_url.rstrip('/')}/chat/completions",
+            {"Authorization": f"Bearer {settings.zai_api_key}", "Content-Type": "application/json"},
+            settings.zai_model,
+        )
+    return None, None, None
+
+
 async def infer_state_with_llm(
     signal: Signal,
     raw_context: dict | None = None,
 ) -> Candidate:
     """
-    Infer state from Signal using LLM. Falls back to rule engine on failure.
+    Infer state from Signal using LLM (FLock when mode=flock, else Z.AI). Falls back to rule engine on failure.
     """
-    if not settings.zai_api_key:
+    url, headers, model = _llm_client_params()
+    if not url or not headers or not model:
         return infer_candidate(signal)
-
-    url = f"{settings.zai_base_url.rstrip('/')}/chat/completions"
-    headers = {
-        "Authorization": f"Bearer {settings.zai_api_key}",
-        "Content-Type": "application/json",
-    }
 
     context_str = f"- bpm: {signal.bpm}\n- steps_delta_10min: {signal.steps_delta_10min}\n- location_tag: {signal.location_tag}"
     if raw_context:
@@ -79,7 +91,7 @@ async def infer_state_with_llm(
 Infer the person's current state using the data above. Return JSON with "state" and "reason"."""
 
     payload = {
-        "model": settings.zai_model,
+        "model": model,
         "messages": [
             {"role": "system", "content": STATE_INFERENCE_SYSTEM},
             {"role": "user", "content": user_prompt},
