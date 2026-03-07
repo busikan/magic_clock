@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>创建小组</title>
+<title>Create group</title>
 
 <style>
 body{
@@ -84,30 +84,30 @@ button{
 <body>
 
 <div class="container">
-  <h2>创建小组</h2>
+  <h2>Create group</h2>
 
   <div class="info" id="leaderInfo"></div>
 
-  <label for="scenario">使用场景</label>
+  <label for="scenario">Scenario</label>
   <select id="scenario">
-    <option value="合租">合租</option>
-    <option value="家庭">家庭</option>
-    <option value="学生宿舍">学生宿舍</option>
+    <option value="Roommates">Roommates</option>
+    <option value="Family">Family</option>
+    <option value="Dorm">Dorm</option>
   </select>
 
-  <label for="memberCount">人数</label>
+  <label for="memberCount">Member count</label>
   <select id="memberCount">
-    <option value="2">2 人</option>
-    <option value="3">3 人</option>
-    <option value="4">4 人</option>
-    <option value="5">5 人</option>
-    <option value="6">6 人</option>
-    <option value="7">7 人</option>
-    <option value="8">8 人</option>
+    <option value="2">2</option>
+    <option value="3">3</option>
+    <option value="4">4</option>
+    <option value="5">5</option>
+    <option value="6">6</option>
+    <option value="7">7</option>
+    <option value="8">8</option>
   </select>
 
-  <button class="create-btn" onclick="createGroup()">创建小组</button>
-  <button class="back-btn" onclick="goBack()">返回</button>
+  <button class="create-btn" onclick="createGroup()">Create group</button>
+  <button class="back-btn" onclick="goBack()">Back</button>
 
   <div class="error" id="errorMsg"></div>
 </div>
@@ -120,7 +120,7 @@ if(!userState){
   window.location.href = "auth.html";
 }
 
-document.getElementById("leaderInfo").innerText = "当前组长：" + userState.username;
+document.getElementById("leaderInfo").innerText = "Current user: " + userState.username;
 
 async function createGroup(){
   const scenario = document.getElementById("scenario").value;
@@ -131,7 +131,7 @@ async function createGroup(){
 
   const token = getAuthToken();
   if(!token){
-    errorMsg.innerText = "当前未登录，请重新登录";
+    errorMsg.innerText = "Not logged in; please log in again";
     return;
   }
 
@@ -151,18 +151,18 @@ async function createGroup(){
     const data = await res.json();
 
     if(!res.ok){
-      errorMsg.innerText = data.detail || "创建小组失败";
+      errorMsg.innerText = data.detail || "Failed to create group";
       return;
     }
 
-    // 后端现在直接返回 group 对象
+    // Backend returns the group object directly
     addOrUpdateGroup(data, "leader");
 
     window.location.href = "leader_room.html";
 
   }catch(err){
     console.error(err);
-    errorMsg.innerText = "无法连接后端，请确认服务是否启动";
+    errorMsg.innerText = "Cannot reach server; please check if the backend is running";
   }
 }
 

@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>加入小组</title>
+<title>Join group</title>
 
 <style>
 body{
@@ -85,15 +85,15 @@ button{
 <body>
 
 <div class="container">
-  <h2>加入小组</h2>
+  <h2>Join group</h2>
 
   <div class="info" id="memberInfo"></div>
 
-  <label for="inviteCode">邀请码</label>
-  <input id="inviteCode" type="text" maxlength="6" placeholder="请输入 6 位邀请码">
+  <label for="inviteCode">Invite code</label>
+  <input id="inviteCode" type="text" maxlength="6" placeholder="Enter 6-digit invite code">
 
-  <button class="join-btn" onclick="joinGroup()">加入小组</button>
-  <button class="back-btn" onclick="goBack()">返回</button>
+  <button class="join-btn" onclick="joinGroup()">Join group</button>
+  <button class="back-btn" onclick="goBack()">Back</button>
 
   <div class="error" id="errorMsg"></div>
 </div>
@@ -106,7 +106,7 @@ if(!userState){
   window.location.href = "auth.html";
 }
 
-document.getElementById("memberInfo").innerText = "当前用户：" + userState.username;
+document.getElementById("memberInfo").innerText = "Current user: " + userState.username;
 
 async function joinGroup(){
   const inviteCode = document.getElementById("inviteCode").value.trim();
@@ -115,18 +115,18 @@ async function joinGroup(){
   errorMsg.innerText = "";
 
   if(!inviteCode){
-    errorMsg.innerText = "请输入邀请码";
+    errorMsg.innerText = "Please enter the invite code";
     return;
   }
 
   if(inviteCode.length !== 6){
-    errorMsg.innerText = "邀请码必须是 6 位";
+    errorMsg.innerText = "Invite code must be 6 digits";
     return;
   }
 
   const token = getAuthToken();
   if(!token){
-    errorMsg.innerText = "当前未登录，请重新登录";
+    errorMsg.innerText = "Not logged in; please log in again";
     return;
   }
 
@@ -145,18 +145,18 @@ async function joinGroup(){
     const data = await res.json();
 
     if(!res.ok){
-      errorMsg.innerText = data.detail || "加入小组失败";
+      errorMsg.innerText = data.detail || "Failed to join group";
       return;
     }
 
-    // 新版后端直接返回 group 本身
+    // Backend returns the group directly
     addOrUpdateGroup(data, "member");
 
     window.location.href = "member_room.html";
 
   }catch(err){
     console.error(err);
-    errorMsg.innerText = "无法连接后端，请确认服务是否启动";
+    errorMsg.innerText = "Cannot reach server; please check if the backend is running";
   }
 }
 

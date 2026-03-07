@@ -123,7 +123,7 @@ class TestStateInference:
             mock_settings.zai_api_key = ""
             sig = Signal(timestamp=datetime.now(), bpm=50, steps_delta_10min=0, location_tag="Home")
             cand = await infer_state_with_llm(sig)
-        assert cand.candidate_state in ("梦乡", "专注中", "挥汗如雨", "归途中", "在家放松")
+        assert cand.candidate_state in ("Sleeping", "Focused", "Exercising", "Commuting", "Relaxing")
         assert len(cand.reason_codes) > 0
 
     @pytest.mark.asyncio
@@ -141,7 +141,7 @@ class TestStateInference:
                 mock_instance.__aexit__ = AsyncMock(return_value=None)
                 mock_instance.post = AsyncMock(side_effect=Exception("Network error"))
                 cand = await infer_state_with_llm(sig)
-        assert cand.candidate_state in ("梦乡", "专注中", "挥汗如雨", "归途中", "在家放松")
+        assert cand.candidate_state in ("Sleeping", "Focused", "Exercising", "Commuting", "Relaxing")
 
 
 # --- State manager tests ---
@@ -161,7 +161,7 @@ class TestStateManager:
             sig = Signal(timestamp=datetime.now(), bpm=70, steps_delta_10min=20, location_tag="Home")
             await manager.handle_signal(sig)
             assert manager.current is not None
-            assert manager.current.state in ("梦乡", "专注中", "挥汗如雨", "归途中", "在家放松")
+            assert manager.current.state in ("Sleeping", "Focused", "Exercising", "Commuting", "Relaxing")
         finally:
             real_settings.use_llm_state_inference = orig
 

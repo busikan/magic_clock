@@ -8,6 +8,7 @@ from fastapi import FastAPI, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import auth_db
+from app import group_db
 from app.auth_api import router as auth_router
 from app.config import settings
 from app.core.fitness_adapter import health_record_to_signal_and_context
@@ -53,7 +54,7 @@ group_runtime = GroupStateRuntime(
     tg_pub
 )
 
-# 放到共享存储里，供 group_api.py 调用
+# Shared store for group_api
 runtime_store.group_ws_hub = group_ws_hub
 runtime_store.group_runtime = group_runtime
 
@@ -121,6 +122,12 @@ def _get_trackpoint_iterator():
 @app.on_event("startup")
 async def startup():
     auth_db.init_db(settings.auth_db_path)
+    group_db.init_db(settings.auth_db_path)
+    # Restore group runtime from DB so mock loops run for existing groups after restart
+    for invite_code in group_db.list_invite_codes(settings.auth_db_path):
+        member_names = group_db.get_member_names(settings.auth_db_path, invite_code)
+        if member_names:
+            runtime_store.group_runtime.start_group_mock_loop(invite_code, member_names)
     if getattr(settings, "mock_data_source", None):
         async def mock_loop():
             if settings.mock_data_source == "legacy":

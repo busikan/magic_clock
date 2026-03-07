@@ -14,23 +14,24 @@ from typing import cast
 
 from app.core.schemas import Candidate, Signal, State
 
-VALID_STATES = ["梦乡", "专注中", "挥汗如雨", "归途中", "在家放松"]
+VALID_STATES = ["Sleeping", "Focused", "Exercising", "Commuting", "Relaxing", "Busy"]
 
 STATE_INFERENCE_SYSTEM = """You are an assistant that infers a person's current state from wearable health and fitness data (Fitbit/Apple Watch style).
 Use all provided fields to infer state. Output ONLY valid JSON. No extra text. No markdown.
 
 Schema:
 {
-  "state": "梦乡|专注中|挥汗如雨|归途中|在家放松",
+  "state": "Sleeping|Focused|Exercising|Commuting|Relaxing|Busy",
   "reason": "brief explanation"
 }
 
 States:
-- 梦乡: sleeping (low heart_rate, sleep_phase set, low/zero steps, low stress)
-- 专注中: focused (home, low motion, mid heart_rate, low steps_delta)
-- 挥汗如雨: exercising (high heart_rate, high steps, activity_type running/cycling, high calories)
-- 归途中: commuting (location_tag Commuting, moving, moderate-high speed)
-- 在家放松: relaxing at home (home, low-moderate activity, default home state)
+- Sleeping: sleeping (low heart_rate, sleep_phase set, low/zero steps, low stress)
+- Focused: focused (home, low motion, mid heart_rate, low steps_delta)
+- Exercising: exercising (high heart_rate, high steps, activity_type running/cycling, high calories)
+- Commuting: commuting (location_tag Commuting, moving, moderate-high speed)
+- Relaxing: relaxing at home (home, low-moderate activity, default home state)
+- Busy: busy / occupied (generic high-engagement state)
 
 Wearable fields you may see: heart_rate, heart_rate_zone (rest/fat_burn/cardio/peak), steps_delta_1min, steps_delta_10min, distance_km, activity_type (sleep/standing/walking/running/cycling), calories_burned_delta, sleep_phase (light/deep/rem or null), location_tag (Home/Commuting), speed_m_s, floors, stress_level (1-10), hrv_ms.
 """

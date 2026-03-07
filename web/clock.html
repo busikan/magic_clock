@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -392,69 +392,69 @@ button{
 <div class="topbar">
   <div class="topbar-left">
     <h1>Harmony Clock</h1>
-    <div class="sub" id="currentUserText">当前用户：-</div>
+    <div class="sub" id="currentUserText">Current user: -</div>
   </div>
 
   <div class="topbar-right">
-    <button class="btn-primary" onclick="goCardView()">返回简洁视图</button>
-    <button class="btn-light" onclick="goGroupEntry()">切换小组</button>
-    <button class="btn-light" onclick="goCreateGroup()">新建小组</button>
-    <button class="btn-light" onclick="goJoinGroup()">加入小组</button>
-    <button class="btn-danger" onclick="leaveCurrentGroup()">退出当前小组</button>
-    <button class="btn-gray" onclick="refreshCurrentGroup()">刷新</button>
+    <button class="btn-primary" onclick="goCardView()">Back to card view</button>
+    <button class="btn-light" onclick="goGroupEntry()">Switch group</button>
+    <button class="btn-light" onclick="goCreateGroup()">Create group</button>
+    <button class="btn-light" onclick="goJoinGroup()">Join group</button>
+    <button class="btn-danger" onclick="leaveCurrentGroup()">Leave current group</button>
+    <button class="btn-gray" onclick="refreshCurrentGroup()">Refresh</button>
   </div>
 </div>
 
 <div class="page">
 
   <div class="group-summary">
-    <div class="section-title">当前小组信息</div>
+    <div class="section-title">Current group</div>
 
     <div class="summary-grid">
       <div class="summary-card">
-        <div class="summary-label">场景</div>
+        <div class="summary-label">Scenario</div>
         <div class="summary-value" id="scenario">-</div>
       </div>
 
       <div class="summary-card">
-        <div class="summary-label">邀请码</div>
+        <div class="summary-label">Invite code</div>
         <div class="summary-value invite-code" id="inviteCode">------</div>
       </div>
 
       <div class="summary-card">
-        <div class="summary-label">组长</div>
+        <div class="summary-label">Leader</div>
         <div class="summary-value" id="leaderName">-</div>
       </div>
 
       <div class="summary-card">
-        <div class="summary-label">成员人数</div>
+        <div class="summary-label">Members</div>
         <div class="summary-value">
           <span id="joinedCount">0</span> / <span id="memberCount">0</span>
         </div>
       </div>
     </div>
 
-    <div class="status-row" id="statusMsg">状态：等待连接</div>
+    <div class="status-row" id="statusMsg">Status: Waiting for connection</div>
   </div>
 
   <div class="clock-layout">
     <div class="shared-clock-card">
-      <div class="shared-clock-title">共享状态钟</div>
+      <div class="shared-clock-title">Shared status clock</div>
       <div class="clock-wrap">
         <div class="magic-clock" id="magicClock">
-          <div class="clock-label top">梦乡</div>
-          <div class="clock-label top-right">专注</div>
-          <div class="clock-label bottom-right">运动</div>
-          <div class="clock-label bottom">归途</div>
-          <div class="clock-label bottom-left">放松</div>
-          <div class="clock-label top-left">忙碌</div>
+          <div class="clock-label top">Sleeping</div>
+          <div class="clock-label top-right">Focused</div>
+          <div class="clock-label bottom-right">Exercising</div>
+          <div class="clock-label bottom">Commuting</div>
+          <div class="clock-label bottom-left">Relaxing</div>
+          <div class="clock-label top-left">Busy</div>
           <div class="clock-center"></div>
         </div>
       </div>
     </div>
 
     <div class="legend-card">
-      <div class="legend-title">成员指针图例</div>
+      <div class="legend-title">Member pointer legend</div>
       <div class="legend-list" id="legendList"></div>
     </div>
   </div>
@@ -496,7 +496,7 @@ function initPage(){
   }
 
   document.getElementById("currentUserText").innerText =
-    `当前用户：${userState.display_name || userState.username}`;
+    `Current user: ${userState.display_name || userState.username}`;
 
   refreshCurrentGroup();
 }
@@ -520,20 +520,20 @@ function renderSummary(group){
 
 function getMemberState(memberName){
   return memberStateMap[memberName] || {
-    state: "等待状态",
-    suggestion: "等待实时数据同步",
+    state: "Waiting",
+    suggestion: "Waiting for sync",
     updated_at: "-"
   };
 }
 
 function getClockAngle(state){
   const mapping = {
-    "梦乡": 0,
-    "专注中": 60,
-    "挥汗如雨": 120,
-    "归途中": 180,
-    "在家放松": 240,
-    "忙碌中": 300
+    "Sleeping": 0,
+    "Focused": 60,
+    "Exercising": 120,
+    "Commuting": 180,
+    "Relaxing": 240,
+    "Busy": 300
   };
   return mapping[state] ?? 180;
 }
@@ -547,7 +547,7 @@ function renderSharedClock(group){
   const clock = document.getElementById("magicClock");
   const legend = document.getElementById("legendList");
 
-  // 清掉旧的 hand
+  // Clear old hands
   clock.querySelectorAll(".hand").forEach(el => el.remove());
   legend.innerHTML = "";
 
@@ -580,10 +580,10 @@ function renderSharedClock(group){
           <div class="legend-dot" style="background:${color}"></div>
           <div class="legend-name">${member.name}</div>
         </div>
-        <div class="legend-role">${member.role === "leader" ? "组长" : "组员"}</div>
+        <div class="legend-role">${member.role === "leader" ? "Leader" : "Member"}</div>
       </div>
-      <div class="legend-state">当前状态：${stateData.state || "等待状态"}</div>
-      <div class="legend-time">更新时间：${formatTime(stateData.updated_at)}</div>
+      <div class="legend-state">State: ${stateData.state || "Waiting"}</div>
+      <div class="legend-time">Updated: ${formatTime(stateData.updated_at)}</div>
     `;
 
     legend.appendChild(item);
@@ -598,12 +598,12 @@ function renderSharedClock(group){
       <div class="legend-top">
         <div class="legend-left">
           <div class="legend-dot" style="background:#9ca3af"></div>
-          <div class="legend-name empty-note">等待加入</div>
+          <div class="legend-name empty-note">Waiting</div>
         </div>
-        <div class="legend-role">未加入</div>
+        <div class="legend-role">Not joined</div>
       </div>
-      <div class="legend-state empty-note">当前状态：暂无数据</div>
-      <div class="legend-time empty-note">更新时间：-</div>
+      <div class="legend-state empty-note">State: No data</div>
+      <div class="legend-time empty-note">Updated: -</div>
     `;
 
     legend.appendChild(item);
@@ -633,7 +633,7 @@ function connectGroupWebSocket(groupCode){
   ws = new WebSocket(wsUrl);
 
   ws.onopen = () => {
-    document.getElementById("statusMsg").innerText = "状态：实时同步已连接";
+    document.getElementById("statusMsg").innerText = "Status: Live sync connected";
     ws.send("ping");
   };
 
@@ -650,22 +650,22 @@ function connectGroupWebSocket(groupCode){
   };
 
   ws.onclose = () => {
-    document.getElementById("statusMsg").innerText = "状态：实时同步已断开";
+    document.getElementById("statusMsg").innerText = "Status: Live sync disconnected";
   };
 
   ws.onerror = (err) => {
     console.error("group ws error:", err);
-    document.getElementById("statusMsg").innerText = "状态：WebSocket 连接异常";
+    document.getElementById("statusMsg").innerText = "Status: WebSocket error";
   };
 }
 
 async function refreshCurrentGroup(){
   const statusMsg = document.getElementById("statusMsg");
-  statusMsg.innerText = "状态：正在刷新小组信息...";
+  statusMsg.innerText = "Status: Refreshing group...";
 
   const token = getAuthToken();
   if(!token){
-    statusMsg.innerText = "状态：当前未登录";
+    statusMsg.innerText = "Status: Not logged in";
     window.location.href = "auth.html";
     return;
   }
@@ -680,7 +680,7 @@ async function refreshCurrentGroup(){
     const data = await res.json();
 
     if(!res.ok){
-      statusMsg.innerText = "状态：" + (data.detail || "刷新失败");
+      statusMsg.innerText = "Status: " + (data.detail || "Refresh failed");
       return;
     }
 
@@ -700,10 +700,10 @@ async function refreshCurrentGroup(){
     renderSharedClock(data);
     connectGroupWebSocket(activeGroup.invite_code);
 
-    statusMsg.innerText = "状态：刷新成功，实时同步已启动";
+    statusMsg.innerText = "Status: Refreshed, live sync started";
   }catch(err){
     console.error(err);
-    statusMsg.innerText = "状态：无法连接后端，请确认服务是否启动";
+    statusMsg.innerText = "Status: Cannot reach server; check if backend is running";
   }
 }
 
@@ -725,16 +725,16 @@ function goJoinGroup(){
 
 async function leaveCurrentGroup(){
   if(!activeGroup){
-    alert("当前没有激活的小组");
+    alert("No active group");
     return;
   }
 
-  const ok = confirm(`确定要退出当前小组（邀请码：${activeGroup.invite_code}）吗？`);
+  const ok = confirm(`Leave this group (invite code: ${activeGroup.invite_code})?`);
   if(!ok) return;
 
   const token = getAuthToken();
   if(!token){
-    alert("当前未登录，请重新登录");
+    alert("Not logged in; please log in again");
     window.location.href = "auth.html";
     return;
   }
@@ -754,7 +754,7 @@ async function leaveCurrentGroup(){
     const data = await res.json();
 
     if(!res.ok){
-      alert(data.detail || "退出小组失败");
+      alert(data.detail || "Failed to leave group");
       return;
     }
 
@@ -769,17 +769,17 @@ async function leaveCurrentGroup(){
     const newState = getUserState();
 
     if(!newState || !newState.active_group_code){
-      alert("你已退出当前小组，并且当前没有其他小组。");
+      alert("You left the group and have no other groups.");
       window.location.href = "group_entry.html";
       return;
     }
 
-    alert("已退出当前小组，系统将切换到你加入的下一个小组。");
+    alert("You left the group; switching to your next group.");
     window.location.href = "index.html";
 
   }catch(err){
     console.error(err);
-    alert("无法连接后端，请确认服务是否启动");
+    alert("Cannot reach server; please check if the backend is running");
   }
 }
 

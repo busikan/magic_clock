@@ -43,19 +43,19 @@ def create_token() -> str:
 
 def get_current_user_from_auth_header(authorization: Optional[str]):
     if not authorization:
-        raise HTTPException(status_code=401, detail="缺少 Authorization 头")
+        raise HTTPException(status_code=401, detail="Missing Authorization header")
 
     if not authorization.startswith("Bearer "):
-        raise HTTPException(status_code=401, detail="Authorization 格式错误")
+        raise HTTPException(status_code=401, detail="Invalid Authorization format")
 
     token = authorization.replace("Bearer ", "").strip()
     username = auth_db.get_session(token, settings.auth_db_path)
     if not username:
-        raise HTTPException(status_code=401, detail="登录状态无效或已过期")
+        raise HTTPException(status_code=401, detail="Session invalid or expired")
 
     user = auth_db.get_user_by_username(username, settings.auth_db_path)
     if not user:
-        raise HTTPException(status_code=401, detail="用户不存在")
+        raise HTTPException(status_code=401, detail="User not found")
 
     return token, user
 
@@ -68,19 +68,19 @@ def register(req: RegisterRequest):
     confirm_password = req.confirm_password
 
     if not username:
-        raise HTTPException(status_code=400, detail="用户名不能为空")
+        raise HTTPException(status_code=400, detail="Username cannot be empty")
 
     if not display_name:
-        raise HTTPException(status_code=400, detail="显示名称不能为空")
+        raise HTTPException(status_code=400, detail="Display name cannot be empty")
 
     if len(username) < 3:
-        raise HTTPException(status_code=400, detail="用户名至少需要 3 个字符")
+        raise HTTPException(status_code=400, detail="Username must be at least 3 characters")
 
     if len(password) < 6:
-        raise HTTPException(status_code=400, detail="密码至少需要 6 位")
+        raise HTTPException(status_code=400, detail="Password must be at least 6 characters")
 
     if password != confirm_password:
-        raise HTTPException(status_code=400, detail="两次输入的密码不一致")
+        raise HTTPException(status_code=400, detail="Passwords do not match")
 
     salt, password_hash = create_password_record(password)
     created_at = datetime.utcnow().isoformat()
@@ -90,7 +90,7 @@ def register(req: RegisterRequest):
             username, display_name, salt, password_hash, created_at, settings.auth_db_path
         )
     except sqlite3.IntegrityError:
-        raise HTTPException(status_code=400, detail="用户名已存在")
+        raise HTTPException(status_code=400, detail="Username already exists")
 
     token = create_token()
     auth_db.create_session(token, username, created_at, settings.auth_db_path)
@@ -112,11 +112,11 @@ def login(req: LoginRequest):
 
     user = auth_db.get_user_by_username(username, settings.auth_db_path)
     if not user:
-        raise HTTPException(status_code=401, detail="用户名或密码错误")
+        raise HTTPException(status_code=401, detail="Invalid username or password")
 
     ok = verify_password(password, user["salt"], user["password_hash"])
     if not ok:
-        raise HTTPException(status_code=401, detail="用户名或密码错误")
+        raise HTTPException(status_code=401, detail="Invalid username or password")
 
     token = create_token()
     auth_db.create_session(token, username, datetime.utcnow().isoformat(), settings.auth_db_path)

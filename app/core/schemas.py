@@ -4,7 +4,7 @@ from datetime import datetime
 
 LocationTag = Literal["Home", "Commuting", "Unknown"]
 
-State = Literal["梦乡", "专注中", "挥汗如雨", "归途中", "在家放松"]
+State = Literal["Sleeping", "Focused", "Exercising", "Commuting", "Relaxing", "Busy"]
 
 class Signal(BaseModel):
     timestamp: datetime
@@ -23,7 +23,7 @@ class StableState(BaseModel):
     stale: bool = False
 
 class HistorySummary(BaseModel):
-    # 简化：最近一小时状态统计
+    # Simplified: state counts over recent window
     counts: Dict[State, int] = Field(default_factory=dict)
     last_states: List[State] = Field(default_factory=list)
 

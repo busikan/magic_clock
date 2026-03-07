@@ -24,28 +24,28 @@ class Debouncer:
             self._buffer = [candidate]
             return self._stable, True
 
-        # 记录候选
+        # Record candidate
         self._buffer.append(candidate)
         if len(self._buffer) > self.cfg.require_consecutive:
             self._buffer.pop(0)
 
-        # 还没凑够连续次数
+        # Not enough consecutive samples yet
         if len(self._buffer) < self.cfg.require_consecutive:
             return self._stable, False
 
-        # 连续一致才考虑切换
+        # Switch only when consecutive samples agree
         if all(s == self._buffer[0] for s in self._buffer):
             next_state = self._buffer[0]
         else:
             return self._stable, False
 
-        # 已经是当前 stable
+        # Already the current stable state
         if next_state == self._stable.state:
             return self._stable, False
 
-        # 最小持留期（梦乡允许打断？这里示例：梦乡可打断持留期）
+        # Min hold period (Sleeping can interrupt; here Sleeping can break the hold)
         elapsed = (now - (self._last_change_at or now)).total_seconds()
-        if elapsed < self.cfg.min_hold_seconds and next_state != "梦乡":
+        if elapsed < self.cfg.min_hold_seconds and next_state != "Sleeping":
             return self._stable, False
 
         self._stable = StableState(state=next_state, updated_at=now)

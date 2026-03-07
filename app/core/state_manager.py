@@ -11,7 +11,7 @@ from app.agents.action_agent import build_action_plan
 
 class StateManager:
     def __init__(self, mode: str, ws_hub: WebSocketHub | None, tg_pub: TelegramPublisher):
-        # ===== 原有功能：状态稳定化 =====
+        # State stabilization
         self.debouncer = Debouncer(
             DebounceConfig(require_consecutive=1, min_hold_seconds=0)
         )
@@ -22,22 +22,20 @@ class StateManager:
         self.current: StableState | None = None
         self.mode = mode
 
-        # ===== 原有增强：LLM 调用冷却 =====
-        # 3分钟内最多调用一次 Coordination Agent（GLM）
+        # LLM call cooldown: at most one Coordination Agent call per 3 minutes
         self.last_plan_at: datetime | None = None
         self.plan_cooldown_seconds = 180
 
-        # ===== 新增：状态持续时间跟踪 =====
+        # State duration tracking
         self.current_state_started_at: datetime | None = None
 
-        # ===== 新增：Telegram 只发重要提醒 =====
-        # 目前只对白名单状态发 Telegram
-        self.telegram_allowed_states = {"梦乡"}
+        # Telegram: only send for whitelisted states
+        self.telegram_allowed_states = {"Sleeping"}
 
-        # “梦乡”至少持续多久才发 Telegram（20分钟）
+        # How long "Sleeping" must last before sending Telegram (20 min)
         self.sleep_notify_min_seconds = 20 * 60
 
-        # Telegram 防重复发送冷却（1小时）
+        # Telegram anti-repeat cooldown (1 hour)
         self.last_telegram_sent_at: datetime | None = None
         self.telegram_cooldown_seconds = 60 * 60
 
@@ -78,12 +76,12 @@ class StateManager:
     # =========================
     def _basic_policy_for_state(self, state: str) -> str:
         mapping = {
-            "梦乡": "quiet_mode",
-            "专注中": "quiet_mode",
-            "挥汗如雨": "delay_contact",
-            "归途中": "delay_contact",
-            "在家放松": "ok_to_contact",
-            "忙碌中": "delay_contact",
+            "Sleeping": "quiet_mode",
+            "Focused": "quiet_mode",
+            "Exercising": "delay_contact",
+            "Commuting": "delay_contact",
+            "Relaxing": "ok_to_contact",
+            "Busy": "delay_contact",
         }
         return mapping.get(state, "normal_mode")
 
@@ -116,10 +114,10 @@ class StateManager:
         group_code: str | None = None,
     ) -> ActionPlan:
         """
-        轻量级三段式：
-        1. Reasoning Layer（规则 + memory）
-        2. Coordination Agent（GLM）
-        3. Action Agent（模板）
+        Lightweight 3-stage chain:
+        1. Reasoning Layer (rules + memory)
+        2. Coordination Agent (GLM)
+        3. Action Agent (templates)
         """
         if not self._should_call_agent(now):
             return self._fallback_plan(stable, member_name)
@@ -152,7 +150,7 @@ class StateManager:
         return plan.explanation[:80] if plan.explanation else ""
 
     # =========================
-    # Telegram重要提醒策略
+    # Telegram important-notification policy
     # =========================
     def _current_state_duration_seconds(self, now: datetime) -> float:
         if self.current_state_started_at is None:
@@ -167,10 +165,10 @@ class StateManager:
 
     def _should_send_important_telegram(self, now: datetime) -> bool:
         """
-        当前策略：
-        - 只对 “梦乡” 发 Telegram
-        - 且必须持续足够久
-        - 且不能在冷却期内重复发送
+        Current policy:
+        - Only send Telegram for "Sleeping"
+        - Must last long enough
+        - No repeat send within cooldown
         """
         if self.current is None:
             return False
@@ -178,8 +176,8 @@ class StateManager:
         if self.current.state not in self.telegram_allowed_states:
             return False
 
-        # 当前先只对“梦乡”做持续时间门控
-        if self.current.state == "梦乡":
+        # Duration gate for "Sleeping" only
+        if self.current.state == "Sleeping":
             duration = self._current_state_duration_seconds(now)
             if duration < self.sleep_notify_min_seconds:
                 return False
@@ -191,17 +189,17 @@ class StateManager:
 
     def _build_important_telegram_message(self, member_name: str | None = None) -> str:
         """
-        重要提醒不直接复用所有 plan message，而是使用更稳、更克制的模板。
+        Important notifications use a stable, minimal template instead of full plan messages.
         """
-        who = member_name or "一位成员"
+        who = member_name or "A member"
 
         if self.current is None:
-            return f"{who} 当前状态有更新。"
+            return f"{who}'s status has been updated."
 
-        if self.current.state == "梦乡":
-            return f"{who} 已持续处于睡眠状态，建议在共享空间保持安静。"
+        if self.current.state == "Sleeping":
+            return f"{who} has been in sleep state for a while; please keep quiet in shared space."
 
-        return f"{who} 当前状态为 {self.current.state}。"
+        return f"{who}'s current state: {self.current.state}."
 
     async def _maybe_send_important_telegram(self, now: datetime, member_name: str | None = None):
         if not self._should_send_important_telegram(now):
@@ -212,20 +210,17 @@ class StateManager:
         self.last_telegram_sent_at = now
 
     # =========================
-    # 原有动作执行：保留，但不再对所有 notify 都发 Telegram
+    # Execute: plan still generated, Telegram only via important-notification policy
     # =========================
     async def _execute(self, plan: ActionPlan, now: datetime, member_name: str | None = None):
         """
-        原来的功能保留：
-        - plan 仍然生成
-        - UI suggestion 仍然保留
-        但 Telegram 发送不再“见 notify 就发”，
-        而是由 _maybe_send_important_telegram 单独控制。
+        Plan and UI suggestion still generated; Telegram is sent only by
+        _maybe_send_important_telegram, not for every notify.
         """
         await self._maybe_send_important_telegram(now, member_name)
 
     # =========================
-    # 单人模式：保留原功能
+    # Single-user mode
     # =========================
     async def handle_signal(self, sig: Signal):
         now = sig.timestamp
@@ -258,14 +253,13 @@ class StateManager:
             await self._execute(plan, now=now, member_name=None)
 
         else:
-            # 原来的功能是 changed 才广播，这里保持不变
-            # 但为了支持“睡眠持续20分钟后再发 Telegram”，
-            # 未变化时也检查一次重要提醒策略
+            # Broadcast only on change; still check important Telegram when unchanged
+            # (e.g. sleep lasting 20+ min)
             if self.current is not None:
                 await self._maybe_send_important_telegram(now, member_name=None)
 
     # =========================
-    # Group模式：保留原功能
+    # Group mode
     # =========================
     async def handle_signal_for_group(self, sig, group_code: str, member_name: str):
         now = sig.timestamp
@@ -300,7 +294,7 @@ class StateManager:
             return payload
 
         else:
-            # group模式下也支持“持续睡眠后再发 Telegram”
+            # In group mode also support "send Telegram after sustained sleep"
             if self.current is not None:
                 await self._maybe_send_important_telegram(now, member_name=member_name)
 

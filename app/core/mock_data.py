@@ -3,7 +3,7 @@ import random
 from .schemas import Signal
 
 def generate_mock_signal(now: datetime) -> Signal:
-    # 简单模拟：随机在三种模式之间切换
+    # Simple mock: randomly switch between three modes
     mode = random.choice(["focus", "sleep", "commute", "relax", "workout"])
 
     if mode == "sleep":

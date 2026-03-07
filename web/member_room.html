@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>组员房间</title>
+<title>Member room</title>
 
 <style>
 body{
@@ -169,55 +169,55 @@ button{
 <body>
 
 <div class="container">
-  <h1>组员房间</h1>
+  <h1>Member room</h1>
   <div class="subtitle">
-    你已经成功加入当前小组。<br>
-    你可以在这里查看当前小组信息，并等待进入共享状态面板。
+    You have joined this group.<br>
+    View group info here and go to the shared status dashboard when ready.
   </div>
 
   <div class="info-grid">
     <div class="info-card">
-      <div class="info-label">当前用户</div>
+      <div class="info-label">Current user</div>
       <div class="info-value" id="memberName">-</div>
     </div>
 
     <div class="info-card">
-      <div class="info-label">组长</div>
+      <div class="info-label">Leader</div>
       <div class="info-value" id="leaderName">-</div>
     </div>
 
     <div class="info-card">
-      <div class="info-label">使用场景</div>
+      <div class="info-label">Scenario</div>
       <div class="info-value" id="scenario">-</div>
     </div>
 
     <div class="info-card">
-      <div class="info-label">邀请码</div>
+      <div class="info-label">Invite code</div>
       <div class="info-value invite-code" id="inviteCode">------</div>
     </div>
 
     <div class="info-card">
-      <div class="info-label">成员人数</div>
+      <div class="info-label">Members</div>
       <div class="info-value">
         <span id="joinedCount">0</span> / <span id="memberCount">0</span>
       </div>
     </div>
 
     <div class="info-card">
-      <div class="info-label">我的身份</div>
-      <div class="info-value">组员</div>
+      <div class="info-label">My role</div>
+      <div class="info-value">Member</div>
     </div>
   </div>
 
   <div class="member-section">
-    <div class="member-title">当前成员</div>
+    <div class="member-title">Current members</div>
     <div class="member-list" id="memberList"></div>
   </div>
 
   <div class="actions">
-    <button class="back-btn" onclick="goBack()">返回小组管理</button>
-    <button class="refresh-btn" onclick="refreshGroup()">刷新成员状态</button>
-    <button class="enter-btn" onclick="enterDashboard()">进入主面板</button>
+    <button class="back-btn" onclick="goBack()">Back to group management</button>
+    <button class="refresh-btn" onclick="refreshGroup()">Refresh members</button>
+    <button class="enter-btn" onclick="enterDashboard()">Go to dashboard</button>
   </div>
 
   <div class="status-msg" id="statusMsg"></div>
@@ -277,7 +277,7 @@ function renderGroup(group){
 
       const role = document.createElement("div");
       role.className = "member-role";
-      role.innerText = member.role === "leader" ? "组长" : "组员";
+      role.innerText = member.role === "leader" ? "Leader" : "Member";
 
       item.appendChild(name);
       item.appendChild(role);
@@ -292,11 +292,11 @@ function renderGroup(group){
 
     const name = document.createElement("div");
     name.className = "member-name member-empty";
-    name.innerText = "等待成员加入";
+    name.innerText = "Waiting for member";
 
     const role = document.createElement("div");
     role.className = "member-role";
-    role.innerText = "未加入";
+    role.innerText = "Not joined";
 
     item.appendChild(name);
     item.appendChild(role);
@@ -307,7 +307,7 @@ function renderGroup(group){
 async function refreshGroup(){
   const statusMsg = document.getElementById("statusMsg");
   statusMsg.classList.remove("error");
-  statusMsg.innerText = "正在刷新小组信息...";
+  statusMsg.innerText = "Refreshing group...";
 
   try{
     const res = await fetch(`http://127.0.0.1:8001/groups/${activeGroup.invite_code}`);
@@ -315,7 +315,7 @@ async function refreshGroup(){
 
     if(!res.ok){
       statusMsg.classList.add("error");
-      statusMsg.innerText = data.detail || "刷新失败";
+      statusMsg.innerText = data.detail || "Refresh failed";
       return;
     }
 
@@ -332,11 +332,11 @@ async function refreshGroup(){
     activeGroup = getActiveGroup();
 
     renderGroup(data);
-    statusMsg.innerText = "刷新成功";
+    statusMsg.innerText = "Refreshed";
   }catch(err){
     console.error(err);
     statusMsg.classList.add("error");
-    statusMsg.innerText = "无法连接后端，请确认服务是否启动";
+    statusMsg.innerText = "Cannot reach server; please check if the backend is running";
   }
 }
 

@@ -30,7 +30,7 @@ No extra text. No markdown. JSON only.
 
 
 def _fallback_plan(stable: StableState, reason: str) -> Dict[str, Any]:
-    msg = stable.suggestion or f"当前状态：{stable.state}。"
+    msg = stable.suggestion or f"Current state: {stable.state}."
     return {
         "actions": [{
             "type": "notify",

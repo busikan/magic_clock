@@ -44,8 +44,7 @@ class GroupStateRuntime:
         # group_code -> asyncio task
         self.group_tasks = {}
 
-        # ===== 低频版本配置 =====
-        # 每多少秒跑一轮每个 group 的成员状态更新
+        # Low-frequency config: interval in seconds for each group's member state updates
         self.group_loop_interval_seconds = 30
 
     def ensure_group_member(self, group_code: str, member_name: str):
@@ -72,8 +71,8 @@ class GroupStateRuntime:
 
     def start_group_mock_loop(self, group_code: str, members: list[str]):
         """
-        为一个 group 启动独立的低频 mock signal 循环。
-        如果该 group 已经有任务在跑，就不重复启动。
+        Start a dedicated low-frequency mock signal loop for a group.
+        If the group already has a running task, do not start another.
         """
         if group_code in self.group_tasks:
             return
@@ -83,10 +82,10 @@ class GroupStateRuntime:
 
             while True:
                 try:
-                    # 每轮给组内每个成员生成一次 signal
+                    # One signal per member per round
                     current_members = list(self.group_managers[group_code].keys())
 
-                    # 如果运行时还没有成员，就直接停掉
+                    # Stop if runtime has no members
                     if len(current_members) == 0:
                         print(f"group_loop empty [{group_code}], stopping")
                         break
@@ -107,11 +106,11 @@ class GroupStateRuntime:
                     print(f"group_loop error [{group_code}]:", repr(e))
                     await asyncio.sleep(self.group_loop_interval_seconds)
 
-            # loop退出时清理 task 记录
+            # Clean up task on loop exit
             if group_code in self.group_tasks:
                 del self.group_tasks[group_code]
 
-        # 先确保成员存在
+        # Ensure members exist first
         for member_name in members:
             self.ensure_group_member(group_code, member_name)
 
@@ -119,26 +118,26 @@ class GroupStateRuntime:
 
     def refresh_group_members(self, group_code: str, members: list[str]):
         """
-        当 group 成员变化时，同步 runtime 内的成员列表。
+        When group membership changes, sync the runtime member list.
         """
         current_members = set(self.group_managers[group_code].keys())
         new_members = set(members)
 
-        # 新成员补上 manager
+        # Add managers for new members
         for member_name in new_members:
             self.ensure_group_member(group_code, member_name)
 
-        # 已离开的成员移除
+        # Remove managers for members who left
         for member_name in current_members - new_members:
             self.remove_group_member(group_code, member_name)
 
-        # 如果该 group 还没启动 loop，就启动
+        # Start loop if not already running
         if group_code not in self.group_tasks:
             self.start_group_mock_loop(group_code, members)
 
     def stop_group_if_empty(self, group_code: str):
         """
-        当一个 group 没有成员时，停止它的后台 loop。
+        When a group has no members, stop its background loop.
         """
         if group_code in self.group_managers and len(self.group_managers[group_code]) == 0:
             task = self.group_tasks.get(group_code)

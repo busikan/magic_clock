@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>小组管理</title>
+<title>Group management</title>
 
 <style>
 
@@ -125,18 +125,18 @@ button{
 
 <div class="container">
 
-<h1>小组管理</h1>
+<h1>Group management</h1>
 <div class="subtitle">
-在这里管理你加入的所有小组。
+Manage all groups you have joined.
 </div>
 
 <div class="user-info">
-当前用户： <strong id="username"></strong>
+Current user: <strong id="username"></strong>
 </div>
 
 <div class="group-section">
 
-<div class="group-title">我的小组</div>
+<div class="group-title">My groups</div>
 
 <div id="groupList" class="group-list"></div>
 
@@ -145,19 +145,19 @@ button{
 <div class="actions">
 
 <button class="create-btn" onclick="createGroup()">
-创建新小组
+Create new group
 </button>
 
 <button class="join-btn" onclick="joinGroup()">
-加入小组
+Join group
 </button>
 
 <button class="dashboard-btn" onclick="enterDashboard()">
-进入主面板
+Go to dashboard
 </button>
 
 <button class="logout-btn" onclick="logout()">
-退出登录
+Log out
 </button>
 
 </div>
@@ -195,7 +195,7 @@ function renderGroups(){
 
     const div=document.createElement("div");
     div.className="empty";
-    div.innerText="你还没有加入任何小组";
+    div.innerText="You have not joined any groups yet";
     list.appendChild(div);
 
     return;
@@ -216,14 +216,14 @@ function renderGroups(){
     info.className="group-info";
 
     info.innerHTML=
-      "场景："+group.scenario+
-      "<br>邀请码："+group.invite_code;
+      "Scenario: "+group.scenario+
+      "<br>Invite code: "+group.invite_code;
 
     const role=document.createElement("div");
 
     role.className="group-role";
 
-    role.innerText=group.role==="leader"?"组长":"组员";
+    role.innerText=group.role==="leader"?"Leader":"Member";
 
     item.appendChild(info);
     item.appendChild(role);
@@ -251,7 +251,7 @@ function joinGroup(){
 function enterDashboard(){
 
   if(!state.active_group_code){
-    alert("请先选择一个小组");
+    alert("Please select a group first");
     return;
   }
 

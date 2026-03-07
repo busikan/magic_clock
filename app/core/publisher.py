@@ -28,8 +28,8 @@ class TelegramPublisher:
     def __init__(self, bot_token: str):
         self.bot_token = bot_token
         self.enabled = bool(bot_token)
-        # TODO: 初始化 python-telegram-bot 并记录 chat_id
-        # 一周内最稳：先实现 /status 拉取；自动推送可 Day2 再加
+        # TODO: init python-telegram-bot and store chat_id
+        # For now: implement /status fetch first; auto push can be added later
 
     async def maybe_send(self, message: str):
         if not self.enabled:
