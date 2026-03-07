@@ -1,8 +1,11 @@
-from pydantic import BaseModel
-import os
+from typing import Literal
+
 from dotenv import load_dotenv
+import os
+from pydantic import BaseModel
 
 load_dotenv()
+
 
 class Settings(BaseModel):
     mode: str = os.getenv("MODE", "zai")
@@ -11,5 +14,10 @@ class Settings(BaseModel):
     zai_api_key: str = os.getenv("ZAI_API_KEY", "")
     zai_base_url: str = os.getenv("ZAI_BASE_URL", "https://api.z.ai/v1")
     zai_model: str = os.getenv("ZAI_MODEL", "glm-4.5-air")
+
+    use_llm_state_inference: bool = os.getenv("USE_LLM_STATE_INFERENCE", "true").lower() in ("true", "1", "yes")
+    mock_data_source: Literal["generator", "legacy"] = os.getenv("MOCK_DATA_SOURCE", "generator")
+    health_stats_path: str | None = os.getenv("HEALTH_STATS_PATH")
+
 
 settings = Settings()
