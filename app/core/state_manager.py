@@ -1,9 +1,22 @@
+<<<<<<< HEAD
 from datetime import datetime
 from app.core.schemas import Signal, StableState, ActionPlan
 from app.core.rule_engine import infer_candidate
 from app.core.debounce import Debouncer, DebounceConfig
 from app.core.memory import Memory
 from app.core.publisher import WebSocketHub, TelegramPublisher
+=======
+from datetime import datetime, timezone
+
+from app.agents.router import AgentRouter
+from app.agents.state_inference import infer_state_with_llm
+from app.config import settings
+from app.core.debounce import DebounceConfig, Debouncer
+from app.core.memory import Memory
+from app.core.publisher import TelegramPublisher, WebSocketHub
+from app.core.rule_engine import infer_candidate
+from app.core.schemas import ActionPlan, Signal, StableState
+>>>>>>> 0c56f49703f3bf31286549417354d67d58135356
 
 from app.agents.coordination_agent import coordinate_with_zai
 from app.agents.action_agent import build_action_plan
@@ -22,8 +35,12 @@ class StateManager:
         self.current: StableState | None = None
         self.mode = mode
 
+<<<<<<< HEAD
         # ===== LLM 调用冷却 =====
         # 3 分钟内最多调用一次 Coordination Agent（GLM）
+=======
+        # ===== LLM 调用冷却时间 =====
+>>>>>>> 0c56f49703f3bf31286549417354d67d58135356
         self.last_plan_at: datetime | None = None
         self.plan_cooldown_seconds = 180
 
@@ -149,12 +166,34 @@ class StateManager:
             if a.type == "notify" and a.channel == "telegram" and a.message:
                 await self.tg_pub.maybe_send(a.message)
 
+<<<<<<< HEAD
     # =========================
     # Single-user mode
     # =========================
     async def handle_signal(self, sig: Signal):
+=======
+    async def _build_plan(self, stable: StableState, now: datetime) -> ActionPlan:
+        """
+        统一的 plan 生成逻辑：
+        - 3分钟外：调用 Z.AI
+        - 3分钟内：走 fallback
+        """
+        if self._should_call_agent(now):
+            history = self.memory.summarize(now)
+            agent = self.router.get()
+            plan = await agent.plan(stable, history)
+            self.last_plan_at = now
+            return plan
+        else:
+            return self._fallback_plan(stable)
+
+    async def handle_signal(self, sig: Signal, raw_context: dict | None = None):
+>>>>>>> 0c56f49703f3bf31286549417354d67d58135356
         now = sig.timestamp
-        cand = infer_candidate(sig)
+        if settings.use_llm_state_inference:
+            cand = await infer_state_with_llm(sig, raw_context)
+        else:
+            cand = infer_candidate(sig)
         stable, changed = self.debouncer.update(cand.candidate_state, now)
 
         if changed:

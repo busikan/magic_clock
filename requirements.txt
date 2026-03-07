@@ -1,0 +1,8 @@
+# RoomieHarmony / magic_clock – install with: pip install -r requirements.txt
+fastapi
+uvicorn[standard]
+pydantic
+httpx
+python-dotenv
+pytest
+pytest-asyncio
